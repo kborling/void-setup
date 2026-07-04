@@ -144,7 +144,7 @@
 
 (defcommand kdb/brave () ()
   "Start Brave or switch to it."
-  (run-or-raise "brave-browser" '(:class "Brave-browser")))
+  (run-or-raise "flatpak run com.brave.Browser" '(:class "Brave-browser")))
 
 (defcommand kdb/dmenu () ()
   "Launch dmenu."

@@ -31,31 +31,37 @@ STEP 3: Post-Install
 ---------------------
 Login as root, then run:
 
-  # Enable non-free repo (needed for NVIDIA, Intel microcode, etc.)
-  xbps-install -S void-repo-nonfree
+  xbps-install -Sy git
+  git clone https://github.com/kborling/void-setup
+  bash void-setup/post-install.sh
 
-  # Copy the setup script from USB or network, then:
-  bash /path/to/post-install.sh
+  (This handles GRUB kernel params, services, Xorg config, udev rules, etc.)
 
-STEP 4: Kernel Boot Parameters
--------------------------------
-Edit /etc/default/grub, set:
+STEP 4: StumpWM Setup (as kevin, NOT root)
+-------------------------------------------
+  bash ~/void-setup/setup-stumpwm.sh
 
-GRUB_CMDLINE_LINUX_DEFAULT="mem_sleep_default=deep acpi_osi=Linux modprobe.blacklist=nouveau nvidia.NVreg_PreserveVideoMemoryAllocations=1 nvidia.NVreg_TemporaryFilePath=/var/tmp i915.enable_psr=0 i915.enable_dc=0 i915.enable_psr2_sel_fetch=0"
-
-Then: update-grub   (or grub-mkconfig -o /boot/grub/grub.cfg)
+  This installs Quicklisp, stumpwm-contrib, SLY/Slynk, and copies .stumpwmrc.
 
 STEP 5: Reboot & Start X
 --------------------------
-  sudo ln -s /etc/sv/dbus /var/service/
-  sudo ln -s /etc/sv/seatd /var/service/
+  Login as kevin, then: startx
 
-Login as kevin, then: startx
+  StumpWM will launch. Prefix key is C-t (same as ratpoison).
+  C-t c = kitty | C-t e = emacs | C-t o = firefox | C-t C-o = brave
+  C-t / = dmenu | C-t C-s = start slynk (then M-x sly-connect in emacs)
 
-Your EXWM config should load from ~/.emacs.d/init.el as before.
+STEP 6: Copy Dotfiles
+-----------------------
+  Copy from your old system or repo:
+  ~/.emacs.d/          (Emacs config)
+  ~/.config/kitty/     (terminal config)
+  ~/.config/dunst/     (notification config)
+  ~/.config/spotifyd/  (Spotify daemon — update device_name)
+  ~/.ssh/              (SSH keys)
 
-STEP 6: Install Nix (for dev environments)
+STEP 7: Install Nix (for dev environments)
 --------------------------------------------
   sh <(curl -L https://nixos.org/nix/install) --daemon
 
-Then use: nix shell nixpkgs#python3 nixpkgs#nodejs -- your-command
+  Then use: nix shell nixpkgs#python3 nixpkgs#nodejs -- your-command

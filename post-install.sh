@@ -37,10 +37,10 @@ xbps-install -Sy \
   dmenu
 
 # --- StumpWM + Common Lisp ---
-echo "==> Installing StumpWM dependencies"
+# StumpWM is not in Void repos — built via Quicklisp in setup-stumpwm.sh
+echo "==> Installing StumpWM build dependencies"
 xbps-install -Sy \
   sbcl \
-  stumpwm \
   autoconf \
   automake \
   pkg-config \
@@ -49,8 +49,36 @@ xbps-install -Sy \
   libXrandr-devel
 
 # --- Emacs ---
-echo "==> Installing Emacs"
-xbps-install -Sy emacs-gtk3
+# Void has Emacs 30.2. Emacs 31 is not released yet (branch cut May 2026).
+# Build from git for Emacs 31 — see setup-emacs31.sh
+echo "==> Installing Emacs build dependencies"
+xbps-install -Sy \
+  git \
+  autoconf \
+  automake \
+  texinfo \
+  pkg-config \
+  ncurses-devel \
+  gtk+3-devel \
+  libXaw-devel \
+  libXi-devel \
+  dbus-devel \
+  acl-devel \
+  gnutls-devel \
+  libjpeg-turbo-devel \
+  tiff-devel \
+  giflib-devel \
+  libpng-devel \
+  libwebp-devel \
+  libXpm-devel \
+  librsvg-devel \
+  harfbuzz-devel \
+  cairo-devel \
+  gmp-devel \
+  sqlite-devel \
+  tree-sitter-devel \
+  libgccjit-devel \
+  jansson-devel
 
 # --- Terminal + Shell ---
 echo "==> Installing terminal & shell tools"
@@ -70,7 +98,7 @@ xbps-install -Sy \
   bat \
   eza \
   zoxide \
-  git-delta \
+  delta \
   htop \
   vim \
   git \
@@ -109,9 +137,6 @@ xbps-install -Sy tlp
 echo "==> Installing browsers"
 xbps-install -Sy firefox
 
-# Brave (from nonfree)
-xbps-install -Sy brave-browser || echo "WARN: brave-browser not in repos, install via flatpak"
-
 # --- Desktop Utilities ---
 echo "==> Installing desktop utilities"
 xbps-install -Sy \
@@ -135,8 +160,17 @@ echo "==> Installing fonts"
 xbps-install -Sy \
   noto-fonts-ttf \
   noto-fonts-emoji \
-  font-JetBrainsMono \
   font-awesome
+
+# JetBrains Mono is not in Void repos — install manually
+echo "==> Installing JetBrains Mono font"
+JBMONO_VER="2.304"
+mkdir -p /usr/share/fonts/TTF
+curl -fsSL "https://github.com/JetBrains/JetBrainsMono/releases/download/v${JBMONO_VER}/JetBrainsMono-${JBMONO_VER}.zip" -o /tmp/jbmono.zip
+unzip -o /tmp/jbmono.zip -d /tmp/jbmono
+cp /tmp/jbmono/fonts/ttf/*.ttf /usr/share/fonts/TTF/
+fc-cache -fv
+rm -rf /tmp/jbmono /tmp/jbmono.zip
 
 # --- Dev Tools ---
 echo "==> Installing dev tools"
@@ -302,17 +336,25 @@ XINITRC
 chown kevin:kevin "$KEVIN_HOME/.xinitrc"
 chmod +x "$KEVIN_HOME/.xinitrc"
 
+# ===========================================
+# BRAVE BROWSER (via Flatpak)
+# ===========================================
+echo "==> Installing Brave via Flatpak"
+flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install -y flathub com.brave.Browser
+
 echo ""
 echo "============================================"
 echo "  Post-install complete!"
 echo "============================================"
 echo ""
 echo "Next steps:"
-echo "  1. Run (as kevin): bash ~/void-setup/setup-stumpwm.sh"
-echo "  2. Reboot"
-echo "  3. Login as kevin, run: startx"
-echo "  4. Install Nix: sh <(curl -L https://nixos.org/nix/install) --daemon"
-echo "  5. Copy your dotfiles (~/.emacs.d, ~/.config/kitty, ~/.config/dunst, etc.)"
+echo "  1. Run (as kevin): bash ~/void-setup/setup-emacs31.sh"
+echo "  2. Run (as kevin): bash ~/void-setup/setup-stumpwm.sh"
+echo "  3. Reboot"
+echo "  4. Login as kevin, run: startx"
+echo "  5. Install Nix: sh <(curl -L https://nixos.org/nix/install) --daemon"
+echo "  6. Copy your dotfiles (~/.emacs.d, ~/.config/kitty, ~/.config/dunst, etc.)"
 echo ""
 echo "Runit cheatsheet:"
 echo "  sv status /var/service/*       # all services status"
