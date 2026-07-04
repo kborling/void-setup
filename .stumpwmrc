@@ -1,0 +1,275 @@
+;; -*- lisp -*-
+;; StumpWM Configuration — Kevin Borling
+;; Void Linux | PipeWire | Kitty | JetBrains Mono
+(in-package :stumpwm)
+
+;; ============================================================
+;; Modules
+;; ============================================================
+
+(set-module-dir "~/.stumpwm.d/stumpwm-contrib")
+
+;; GTK+3 scrolling fix for external mouse
+(setf (getenv "GDK_CORE_DEVICE_EVENTS") "1")
+
+(setq *startup-message* "^3Lisp ^2^bsystem operational.")
+
+;; ============================================================
+;; Fonts — JetBrains Mono via TTF
+;; ============================================================
+
+(ql:quickload :clx-truetype)
+(load-module "ttf-fonts")
+
+(setq clx-truetype::*font-dirs*
+      (append (list (namestring
+                     (merge-pathnames ".local/share/fonts/"
+                                      (user-homedir-pathname)))
+                    "/usr/share/fonts/TTF/"
+                    "/usr/share/fonts/truetype/")
+              clx-truetype::*font-dirs*))
+(clx-truetype:cache-fonts)
+
+(set-font (make-instance 'xft:font
+                         :family "JetBrains Mono"
+                         :subfamily "Regular"
+                         :size 12))
+
+;; ============================================================
+;; Colors — fleury theme
+;; ============================================================
+
+;; StumpWM color table (0-7):
+;; 0=black 1=red 2=green 3=yellow 4=blue 5=magenta 6=cyan 7=white
+(setf *colors*
+      '("#020202"    ; 0 bg (rich-black)
+        "#dc7575"    ; 1 red (dusty-rose)
+        "#2ab34f"    ; 2 green (comment-green)
+        "#b99468"    ; 3 yellow (light-bronze)
+        "#2895c7"    ; 4 blue (sky-blue)
+        "#c9598a"    ; 5 magenta (mauve-pink)
+        "#8ffff2"    ; 6 cyan (aqua-ice)
+        "#686868"))  ; 7 fg (medium-gray)
+(update-color-map (current-screen))
+
+(set-bg-color "#020202")
+(set-fg-color "#b99468")
+(set-win-bg-color "#212121")
+(set-border-color "#212121")
+(set-focus-color "#b99468")
+(set-unfocus-color "#121212")
+
+;; ============================================================
+;; Window settings
+;; ============================================================
+
+(setf *mouse-focus-policy* :click
+      *window-border-style* :thin
+      *window-format* "%n%s %c (%t)"
+      *window-name-source* :title)
+
+;; Message / input bar
+(setf *message-window-gravity* :center
+      *input-window-gravity* :center
+      *message-window-padding* 10
+      *timeout-wait* 5)
+
+;; Repack window numbers on close
+(add-hook *destroy-window-hook*
+          (lambda (win) (declare (ignore win))
+            (repack-window-numbers)))
+
+;; ============================================================
+;; Mode line
+;; ============================================================
+
+(setf *mode-line-timeout* 5
+      *mode-line-position* :top
+      *mode-line-background-color* "#1a120b"
+      *mode-line-foreground-color* "#e7aa4d"
+      *mode-line-border-color* "#1a120b"
+      *mode-line-border-width* 0)
+
+(load-module "cpu")
+(load-module "mem")
+(load-module "battery-portable")
+
+(setf *screen-mode-line-format*
+      (list
+       " %n "                        ; groups
+       "^7|^n "
+       "%W"                          ; windows
+       "^>"                          ; right-align
+       "%C "                         ; cpu
+       "^7|^n %M "                   ; memory
+       "^7|^n %B "                   ; battery
+       "^7|^n "
+       '(:eval (run-shell-command
+                "date '+%a %b %d  %l:%M %p'" t))))
+
+(enable-mode-line (current-screen) (current-head) t)
+
+;; System tray
+(load-module "stumptray")
+(stumptray::stumptray)
+
+;; ============================================================
+;; Groups (workspaces)
+;; ============================================================
+
+(setf (group-name (first (screen-groups (current-screen)))) "code")
+(gnewbg "web")
+(gnewbg "work")
+(gnewbg "music")
+(gnewbg "chat")
+(gnewbg "misc")
+
+;; ============================================================
+;; Key bindings
+;; ============================================================
+
+;; --- App launchers (C-t prefix) ---
+
+(defcommand kdb/terminal () ()
+  "Launch kitty terminal."
+  (run-or-raise "kitty" '(:class "kitty")))
+
+(defcommand kdb/emacs () ()
+  "Start Emacs or switch to it."
+  (run-or-raise "emacsclient -c -a=''" '(:class "Emacs")))
+
+(defcommand kdb/firefox () ()
+  "Start Firefox or switch to it."
+  (run-or-raise "firefox" '(:class "firefox")))
+
+(defcommand kdb/brave () ()
+  "Start Brave or switch to it."
+  (run-or-raise "brave-browser" '(:class "Brave-browser")))
+
+(defcommand kdb/dmenu () ()
+  "Launch dmenu."
+  (run-shell-command "dmenu_run"))
+
+(defcommand kdb/file-manager () ()
+  "Launch file manager."
+  (run-or-raise "pcmanfm-qt" '(:class "pcmanfm-qt")))
+
+(define-key *root-map* (kbd "c")   "kdb/terminal")
+(define-key *root-map* (kbd "C-c") "kdb/terminal")
+(define-key *root-map* (kbd "e")   "kdb/emacs")
+(define-key *root-map* (kbd "C-e") "kdb/emacs")
+(define-key *root-map* (kbd "o")   "kdb/firefox")
+(define-key *root-map* (kbd "C-o") "kdb/brave")
+(define-key *root-map* (kbd "/")   "kdb/dmenu")
+(define-key *root-map* (kbd "f")   "kdb/file-manager")
+
+;; --- Workspace switching (C-t C-1..6) ---
+
+(defcommand kdb/change-workspace (n) ((:string n))
+  "Switch workspace with message."
+  (run-commands (concatenate 'string "gselect " n))
+  (echo (concatenate 'string ">> " n)))
+
+(define-key *root-map* (kbd "C-1") "kdb/change-workspace code")
+(define-key *root-map* (kbd "C-2") "kdb/change-workspace web")
+(define-key *root-map* (kbd "C-3") "kdb/change-workspace work")
+(define-key *root-map* (kbd "C-4") "kdb/change-workspace music")
+(define-key *root-map* (kbd "C-5") "kdb/change-workspace chat")
+(define-key *root-map* (kbd "C-6") "kdb/change-workspace misc")
+
+;; --- Move window to workspace (C-t M-1..6) ---
+
+(define-key *root-map* (kbd "M-1") "gmove code")
+(define-key *root-map* (kbd "M-2") "gmove web")
+(define-key *root-map* (kbd "M-3") "gmove work")
+(define-key *root-map* (kbd "M-4") "gmove music")
+(define-key *root-map* (kbd "M-5") "gmove chat")
+(define-key *root-map* (kbd "M-6") "gmove misc")
+
+;; --- Window management ---
+
+(define-key *root-map* (kbd "Q")   "quit-confirm")
+(define-key *root-map* (kbd "R")   "loadrc")
+(define-key *root-map* (kbd "d")   "remove-split")
+
+;; ============================================================
+;; Top-level keys (no prefix) — media / hardware
+;; ============================================================
+
+(defcommand vol-up () ()
+  "Raise volume 5%."
+  (run-shell-command "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+"))
+
+(defcommand vol-down () ()
+  "Lower volume 5%."
+  (run-shell-command "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"))
+
+(defcommand vol-mute () ()
+  "Toggle mute."
+  (run-shell-command "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"))
+
+(defcommand mic-mute () ()
+  "Toggle mic mute."
+  (run-shell-command "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"))
+
+(defcommand brightness-up () ()
+  "Increase brightness."
+  (run-shell-command "brightnessctl set +5%"))
+
+(defcommand brightness-down () ()
+  "Decrease brightness."
+  (run-shell-command "brightnessctl set 5%-"))
+
+(defcommand screenshot () ()
+  "Screenshot selection to clipboard."
+  (run-shell-command "maim -s | xclip -selection clipboard -t image/png")
+  (echo "Screenshot copied to clipboard"))
+
+(defcommand screenshot-full () ()
+  "Full screenshot to ~/Pictures/."
+  (run-shell-command "maim ~/Pictures/screenshot-$(date +%s).png")
+  (echo "Screenshot saved"))
+
+(defcommand lock-screen () ()
+  "Lock screen."
+  (run-shell-command "i3lock -c 020202"))
+
+;; XF86 media keys
+(define-key *top-map* (kbd "XF86AudioRaiseVolume")  "vol-up")
+(define-key *top-map* (kbd "XF86AudioLowerVolume")  "vol-down")
+(define-key *top-map* (kbd "XF86AudioMute")         "vol-mute")
+(define-key *top-map* (kbd "XF86AudioMicMute")      "mic-mute")
+(define-key *top-map* (kbd "XF86MonBrightnessUp")   "brightness-up")
+(define-key *top-map* (kbd "XF86MonBrightnessDown") "brightness-down")
+
+;; Screenshot: Print = selection, Shift+Print = full
+(define-key *top-map* (kbd "Print")   "screenshot")
+(define-key *top-map* (kbd "S-Print") "screenshot-full")
+
+;; Lock: C-t L
+(define-key *root-map* (kbd "L") "lock-screen")
+
+;; ============================================================
+;; Slynk — connect from Emacs via SLY
+;; ============================================================
+
+(ql:quickload :slynk)
+
+(defcommand slynk-start () ()
+  "Start Slynk server for SLY."
+  (slynk:create-server :port 4005 :dont-close t)
+  (echo "Slynk started on port 4005. M-x sly-connect RET localhost RET 4005"))
+
+(defcommand slynk-stop () ()
+  "Stop Slynk server."
+  (slynk:stop-server 4005)
+  (echo "Slynk stopped."))
+
+(define-key *root-map* (kbd "C-s") "slynk-start")
+
+;; ============================================================
+;; Startup commands
+;; ============================================================
+
+(run-shell-command "xsetroot -cursor_name left_ptr")
+(run-shell-command "emacs --daemon")

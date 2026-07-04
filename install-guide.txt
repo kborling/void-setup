@@ -1,0 +1,61 @@
+VOID LINUX INSTALL GUIDE — HP i9-11950H + NVIDIA RTX A2000 Mobile
+=================================================================
+
+STEP 1: Download & Boot
+-----------------------
+- Get the x86_64 glibc live ISO (NOT musl): https://voidlinux.org/download/
+- Write to USB: dd if=void-live-x86_64-YYYYMMDD.iso of=/dev/sdX bs=1M status=progress
+- Boot from USB, login as "root" / "voidlinux"
+
+STEP 2: Install Base System
+----------------------------
+Run: void-installer
+
+Partitioning (UEFI, same layout as your Guix install):
+  /dev/nvme0n1p1  512MB   FAT32   /boot/efi
+  /dev/nvme0n1p2  (rest)  ext4    /
+  swap partition or swapfile (your call)
+
+Select:
+  - Source: network
+  - Bootloader: GRUB (UEFI)
+  - Hostname: void (or whatever you want)
+  - Locale: en_US.UTF-8
+  - Timezone: America/New_York
+  - Root password, create user "kevin" (add to wheel,audio,video,input,bluetooth,_seatd)
+  - Filesystem: ext4
+
+Reboot after install completes.
+
+STEP 3: Post-Install
+---------------------
+Login as root, then run:
+
+  # Enable non-free repo (needed for NVIDIA, Intel microcode, etc.)
+  xbps-install -S void-repo-nonfree
+
+  # Copy the setup script from USB or network, then:
+  bash /path/to/post-install.sh
+
+STEP 4: Kernel Boot Parameters
+-------------------------------
+Edit /etc/default/grub, set:
+
+GRUB_CMDLINE_LINUX_DEFAULT="mem_sleep_default=deep acpi_osi=Linux modprobe.blacklist=nouveau nvidia.NVreg_PreserveVideoMemoryAllocations=1 nvidia.NVreg_TemporaryFilePath=/var/tmp i915.enable_psr=0 i915.enable_dc=0 i915.enable_psr2_sel_fetch=0"
+
+Then: update-grub   (or grub-mkconfig -o /boot/grub/grub.cfg)
+
+STEP 5: Reboot & Start X
+--------------------------
+  sudo ln -s /etc/sv/dbus /var/service/
+  sudo ln -s /etc/sv/seatd /var/service/
+
+Login as kevin, then: startx
+
+Your EXWM config should load from ~/.emacs.d/init.el as before.
+
+STEP 6: Install Nix (for dev environments)
+--------------------------------------------
+  sh <(curl -L https://nixos.org/nix/install) --daemon
+
+Then use: nix shell nixpkgs#python3 nixpkgs#nodejs -- your-command

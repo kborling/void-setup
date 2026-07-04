@@ -1,0 +1,56 @@
+RUNIT CHEATSHEET (Void Linux)
+=============================
+
+Runit is dead simple. Services live in /etc/sv/ as directories.
+Enable by symlinking to /var/service/. That's it.
+
+MANAGE SERVICES
+  sv status <service>          # check status
+  sv up <service>              # start
+  sv down <service>            # stop
+  sv restart <service>         # restart
+  sv status /var/service/*     # all running services
+
+ENABLE/DISABLE
+  ln -s /etc/sv/foo /var/service/    # enable (starts immediately)
+  rm /var/service/foo                # disable (stops immediately)
+
+LIST AVAILABLE
+  ls /etc/sv/                  # all available services
+
+CREATE A CUSTOM SERVICE (e.g. spotifyd)
+  mkdir -p /etc/sv/spotifyd
+  cat > /etc/sv/spotifyd/run << 'EOF'
+  #!/bin/sh
+  exec chpst -u kevin spotifyd --no-daemon
+  EOF
+  chmod +x /etc/sv/spotifyd/run
+  ln -s /etc/sv/spotifyd /var/service/
+
+LOGGING (optional)
+  mkdir -p /etc/sv/myservice/log
+  cat > /etc/sv/myservice/log/run << 'EOF'
+  #!/bin/sh
+  exec svlogd -tt /var/log/myservice
+  EOF
+
+USER SERVICES (run as kevin, no root)
+  mkdir -p ~/.config/sv/myservice
+  # write a run script as above
+  # start with: runsvdir ~/.config/sv &
+  # (add to .xinitrc for autostart)
+
+VS SYSTEMD
+  systemctl start foo    →  sv up foo
+  systemctl stop foo     →  sv down foo
+  systemctl restart foo  →  sv restart foo
+  systemctl enable foo   →  ln -s /etc/sv/foo /var/service/
+  systemctl disable foo  →  rm /var/service/foo
+  systemctl status foo   →  sv status foo
+  journalctl -u foo      →  cat /var/log/foo/current (if logging configured)
+
+VS SHEPHERD (Guix)
+  herd start foo         →  sv up foo
+  herd stop foo          →  sv down foo
+  herd restart foo       →  sv restart foo
+  herd status            →  sv status /var/service/*
